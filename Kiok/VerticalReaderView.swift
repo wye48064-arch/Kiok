@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 一次跳页请求（带唯一 token，保证连续跳到同一页也能触发）
 struct ReaderJump: Equatable {
