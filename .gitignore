@@ -1,0 +1,17 @@
+# XcodeGen 生成物
+Kiok.xcodeproj/
+Kiok.xcodeproj
+
+# 构建产物
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+*.dSYM
+
+# 系统文件 / 依赖
+.DS_Store
+.swiftpm/
+xcuserdata/
+Pods/
+Package.resolved
