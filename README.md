@@ -15,6 +15,13 @@
   - 自动记住进度并续读
 - **设置**：默认阅读模式、从右往左、常亮、书库统计
 - **扩展源**：占位页（第二阶段接入）
+- **界面（Apple HIG）**
+  - 系统标准组件：`NavigationStack` 大标题、`TabView` 标签栏（书架 / 扩展源 / 设置，实心 SF Symbols）、`Form`、`ContentUnavailableView`、`Menu`、`ProgressView`、`Slider`、系统确认弹窗
+  - 基础材质：iOS 26 运行时使用原生 Liquid Glass（`glassEffect(_:in:)`、`Glass.interactive()`）承载标签页栏与阅读器悬浮控件；iOS 17–25 自动降级为 `ultraThinMaterial`
+  - 内容层（书架卡片、路线图、导入提示）只用系统背景色与标准材质，不给内容卡片套 Liquid Glass
+  - 布局与安全区：内容延伸到标签栏 / 导航栏下方；阅读器控制层留在安全区内，避开灵动岛与主屏幕指示条；最小点按区域 44 × 44 pt；间距走 4 的倍数（8 / 12 / 16 / 20）
+  - 适配：动态字体、自适应网格列数、横屏紧凑高度、减弱动态效果、VoiceOver 标签
+  - 尺寸与字体遵循 Apple Design Resources：系统 SF Pro（Dynamic Type）、SF Symbols 图标、连续曲率圆角
 
 ## 目录结构
 
@@ -27,9 +34,10 @@ Kiok/
     ├── Models.swift            # Book 模型、路径、通用工具
     ├── LibraryStore.swift      # 书库管理：导入（CBZ/ZIP/PDF/文件夹）、封面、进度、删除
     ├── PageLoader.swift        # 分页图片加载（NSCache + 预取下一页）
+    ├── DesignSystem.swift      # HIG 尺寸常量 + Liquid Glass / 材质降级修饰器
     ├── RootView.swift          # 底部三个 Tab：书架 / 扩展源 / 设置
     ├── LibraryView.swift       # 书架界面
-    ├── ReaderView.swift        # 阅读器外壳 + 控制层
+    ├── ReaderView.swift        # 阅读器外壳 + 悬浮玻璃控制层
     ├── VerticalReaderView.swift# 竖向连续滚动
     ├── PagedReaderView.swift   # 左右翻页 + 缩放
     ├── ExtensionsView.swift    # 扩展源占位页
@@ -39,10 +47,11 @@ Kiok/
 ## 构建与安装
 
 1. 推送到 `main` 分支（或在 Actions 页手动运行 `Build Unsigned IPA`）。
-2. 等 macOS Runner 编译完成，在 Actions 运行记录底部下载产物 `Kiok-unsigned-ipa`。
-3. 解压得到 `Kiok-unsigned.ipa`，用你自己的签名工具（AltStore / SideStore / 企业签 / 开发者证书等）重签后安装到 iPhone。
+2. 工作流跑在 `macos-26` 镜像（自带 Xcode 26 / iOS 26 SDK），编译出同时兼容 iOS 17+ 的包。
+3. 在 Actions 运行记录底部下载产物 `Kiok-unsigned-ipa`。
+4. 解压得到 `Kiok-unsigned.ipa`，用你自己的签名工具（AltStore / SideStore / 企业签 / 开发者证书等）重签后安装到 iPhone。
 
-本地构建（需要 macOS + Xcode 15 及以上）：
+本地构建（需要 macOS + Xcode 26，旧版 Xcode 15/16 没有 iOS 26 SDK，无法编译 Liquid Glass 分支）：
 
 ```bash
 brew install xcodegen

@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// 设置页：系统 `Form` + 分组内嵌列表样式，全部使用标准控件（Picker / Toggle / LabeledContent）
 struct SettingsView: View {
     @EnvironmentObject private var library: LibraryStore
     @AppStorage("reader.mode") private var storedMode: String = ReaderMode.vertical.rawValue
@@ -9,28 +10,38 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("阅读") {
+                Section {
                     Picker("默认阅读模式", selection: $storedMode) {
-                        Text("竖向连续滚动").tag(ReaderMode.vertical.rawValue)
-                        Text("左右翻页").tag(ReaderMode.paged.rawValue)
+                        Label("竖向连续滚动", systemImage: "arrow.up.arrow.down")
+                            .tag(ReaderMode.vertical.rawValue)
+                        Label("左右翻页", systemImage: "book")
+                            .tag(ReaderMode.paged.rawValue)
                     }
-                    Toggle("翻页从右往左（日漫）", isOn: $rightToLeft)
+
+                    Toggle("日漫从右往左", isOn: $rightToLeft)
+
                     Toggle("阅读时屏幕常亮", isOn: $keepAwake)
+                } header: {
+                    Text("阅读")
+                } footer: {
+                    Text("「日漫从右往左」只在左右翻页模式下生效，也可以在阅读器里随时切换。")
                 }
 
-                Section("书库") {
+                Section {
                     LabeledContent("漫画数量", value: "\(library.books.count) 本")
                     LabeledContent("占用空间", value: Self.formatBytes(library.totalSize))
-                    Text("书库位于「文件」App → 我的 iPhone → Kiok → KiokLibrary。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("书库")
+                } footer: {
+                    Text("书库保存在「文件」App → 我的 iPhone → Kiok → KiokLibrary。")
                 }
 
-                Section("关于") {
-                    LabeledContent("版本", value: "1.0（第一版 · 本地阅读器）")
+                Section {
+                    LabeledContent("版本", value: "1.0（本地阅读器）")
+                } header: {
+                    Text("关于")
+                } footer: {
                     Text("纯本地漫画阅读器。扩展源（规则源）入口将在后续版本接入。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("设置")

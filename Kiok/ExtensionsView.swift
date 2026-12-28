@@ -1,50 +1,100 @@
 import SwiftUI
 
+/// 扩展源占位页：用系统 `ContentUnavailableView` 说明当前不可用的原因与后续计划
 struct ExtensionsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
-                    Image(systemName: "puzzlepiece.extension")
-                        .font(.system(size: 46))
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 40)
-                    Text("扩展源")
-                        .font(.title2.weight(.semibold))
-                    Text("第二阶段接入：纯端上规则源（自研 JS 规则引擎）。\n届时在这里粘贴规则源地址 → 安装站点 → 搜索并阅读。")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 28)
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        roadmapRow("1", "本地书库与阅读器", done: true)
-                        roadmapRow("2", "纯端上规则源（JS 规则引擎）", done: false)
-                        roadmapRow("3", "AI 翻译 / 自动上色", done: false)
+                VStack(spacing: KiokMetrics.sectionSpacing) {
+                    ContentUnavailableView {
+                        Label("扩展源即将推出", systemImage: "puzzlepiece.extension")
+                    } description: {
+                        Text("第二阶段将接入纯端上规则源：粘贴规则源地址、安装站点后，即可在 App 内搜索并阅读在线漫画。")
                     }
-                    .padding(16)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
-                    .padding(.horizontal, 24)
+
+                    roadmapCard
+                        .padding(.horizontal, KiokMetrics.margin)
                 }
-                .frame(maxWidth: .infinity)
+                .padding(.bottom, 24)
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("扩展源")
         }
     }
 
-    private func roadmapRow(_ index: String, _ title: String, done: Bool) -> some View {
-        HStack(spacing: 10) {
-            Text(index)
-                .font(.caption.weight(.bold))
-                .frame(width: 22, height: 22)
-                .background(done ? Color.accentColor : Color.secondary.opacity(0.25), in: Circle())
-                .foregroundStyle(done ? Color.white : Color.secondary)
+    private var roadmapCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("版本路线图")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
+                .padding(.bottom, 8)
+
+            Divider()
+                .padding(.leading, 52)
+
+            RoadmapRow(title: "本地书库与阅读器", status: .done)
+
+            Divider()
+                .padding(.leading, 52)
+
+            RoadmapRow(title: "纯端上规则源（JS 规则引擎）", status: .planned)
+
+            Divider()
+                .padding(.leading, 52)
+
+            RoadmapRow(title: "AI 翻译 · 自动上色", status: .planned)
+        }
+        .background(
+            Color(.secondarySystemGroupedBackground),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+    }
+}
+
+private enum RoadmapStatus: Equatable {
+    case done
+    case planned
+
+    var label: String {
+        switch self {
+        case .done: return "已完成"
+        case .planned: return "待接入"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .done: return "checkmark.circle.fill"
+        case .planned: return "clock"
+        }
+    }
+}
+
+private struct RoadmapRow: View {
+    let title: String
+    let status: RoadmapStatus
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: status.symbolName)
+                .font(.title3)
+                .foregroundStyle(status == .done ? Color.accentColor : Color.secondary)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+
             Text(title)
+                .font(.body)
+
+            Spacer(minLength: 8)
+
+            Text(status.label)
                 .font(.subheadline)
-            Spacer()
-            Text(done ? "已完成" : "待接入")
-                .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+        .accessibilityElement(children: .combine)
     }
 }

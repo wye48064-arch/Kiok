@@ -6,6 +6,7 @@ struct OpenedBook: Identifiable {
     let id: UUID
 }
 
+/// 书架页：大标题 + 系统工具栏菜单 + 继续阅读横向条 + 自适应封面网格
 struct LibraryView: View {
     @EnvironmentObject private var library: LibraryStore
     @State private var showFileImporter = false
@@ -14,20 +15,23 @@ struct LibraryView: View {
     @State private var bookToDelete: Book?
     @State private var showDeleteConfirm = false
 
+    /// 自适应列宽：iPhone 双列 / 三列，iPad 更多列
     private let columns = [
-        GridItem(.adaptive(minimum: 108, maximum: 160), spacing: 14, alignment: .top)
+        GridItem(.adaptive(minimum: 108, maximum: 168), spacing: KiokMetrics.margin, alignment: .top)
     ]
 
     var body: some View {
         NavigationStack {
             ZStack {
-                ScrollView {
-                    if library.books.isEmpty {
-                        emptyState
-                    } else {
-                        content
-                    }
+                Color(.systemBackground)
+                    .ignoresSafeArea()
+
+                if library.books.isEmpty {
+                    emptyState
+                } else {
+                    libraryContent
                 }
+
                 if library.isImporting {
                     importingOverlay
                 }
@@ -47,8 +51,7 @@ struct LibraryView: View {
                             Label("导入文件夹（图片）", systemImage: "folder")
                         }
                     } label: {
-                        Image(systemName: "plus")
-                            .font(.title3.weight(.semibold))
+                        Label("导入漫画", systemImage: "plus")
                     }
                     .disabled(library.isImporting)
                 }
@@ -104,34 +107,52 @@ struct LibraryView: View {
 
     // MARK: - 内容
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if !library.recentBooks.isEmpty {
-                Text("继续阅读")
-                    .font(.headline)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
+    private var libraryContent: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: KiokMetrics.sectionSpacing) {
+                if !library.recentBooks.isEmpty {
+                    continueSection
+                }
+                allBooksSection
+            }
+            .padding(.top, 4)
+            .padding(.bottom, 24)
+        }
+    }
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
-                        ForEach(library.recentBooks) { book in
-                            Button {
-                                openedBook = OpenedBook(id: book.id)
-                            } label: {
-                                RecentCard(book: book)
-                            }
-                            .buttonStyle(.plain)
+    private var continueSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "继续阅读")
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(library.recentBooks) { book in
+                        Button {
+                            openedBook = OpenedBook(id: book.id)
+                        } label: {
+                            ContinueCard(book: book)
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            deleteButton(for: book)
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 4)
                 }
+                .padding(.horizontal, KiokMetrics.margin)
             }
+        }
+    }
 
-            Text("全部漫画（\(library.books.count)）")
-                .font(.headline)
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
+    private var allBooksSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: "全部漫画")
+                Spacer()
+                Text("\(library.books.count) 本")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, KiokMetrics.margin)
+            }
 
             LazyVGrid(columns: columns, spacing: 18) {
                 ForEach(library.sortedBooks) { book in
@@ -142,45 +163,39 @@ struct LibraryView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        Button(role: .destructive) {
-                            bookToDelete = book
-                            showDeleteConfirm = true
-                        } label: {
-                            Label("删除", systemImage: "trash")
-                        }
+                        deleteButton(for: book)
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 28)
+            .padding(.horizontal, KiokMetrics.margin)
+        }
+    }
+
+    @ViewBuilder
+    private func deleteButton(for book: Book) -> some View {
+        Button(role: .destructive) {
+            bookToDelete = book
+            showDeleteConfirm = true
+        } label: {
+            Label("删除", systemImage: "trash")
         }
     }
 
     private var emptyState: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "books.vertical")
-                .font(.system(size: 52))
-                .foregroundStyle(.secondary)
-                .padding(.top, 120)
-            Text("书架还是空的")
-                .font(.title3.weight(.semibold))
-            Text("点右上角「+」导入 CBZ / ZIP / PDF 文件或图片文件夹。\n也可以用「文件」App 把文件拷进「我的 iPhone → Kiok」。")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+        ContentUnavailableView {
+            Label("书架还是空的", systemImage: "books.vertical")
+        } description: {
+            Text("导入 CBZ、ZIP、PDF 文件或图片文件夹开始阅读。\n也可以用「文件」App 把漫画拷贝到「我的 iPhone → Kiok」。")
+        } actions: {
             Button {
                 showFileImporter = true
             } label: {
                 Label("导入漫画", systemImage: "plus")
-                    .font(.headline)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 10)
             }
-            .buttonStyle(.borderedProminent)
-            .padding(.top, 6)
+            .kiokSystemGlassButton(prominent: true)
+            .controlSize(.large)
+            .disabled(library.isImporting)
         }
-        .frame(maxWidth: .infinity)
     }
 
     private var importingOverlay: some View {
@@ -188,11 +203,13 @@ struct LibraryView: View {
             ProgressView()
                 .controlSize(.large)
             Text("正在导入…")
-                .font(.subheadline)
+                .font(.subheadline.weight(.medium))
         }
-        .padding(24)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-        .shadow(radius: 12)
+        .padding(.horizontal, 28)
+        .padding(.vertical, 22)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("正在导入")
     }
 
     private func handleFileResult(_ result: Result<[URL], Error>) {
@@ -207,54 +224,86 @@ struct LibraryView: View {
     }
 }
 
+// MARK: - 区块标题
+
+private struct SectionHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.title3.weight(.bold))
+            .padding(.horizontal, KiokMetrics.margin)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 // MARK: - 卡片
 
 struct BookCard: View {
     let book: Book
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ZStack(alignment: .bottomLeading) {
-                CoverView(book: book)
-                if book.isStarted {
-                    Text(book.percentText)
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(.black.opacity(0.62), in: Capsule())
-                        .padding(6)
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            CoverView(book: book)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(book.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2, reservesSpace: true)
+                    .multilineTextAlignment(.leading)
+
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Text(book.title)
-                .font(.footnote.weight(.medium))
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-                .foregroundStyle(.primary)
-            Text("\(book.pageCount) 页")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("轻点阅读")
+    }
+
+    private var subtitle: String {
+        if book.isFinished {
+            return "已读完 · 共 \(book.pageCount) 页"
+        }
+        if book.isStarted {
+            return "已读 \(book.percentText) · 共 \(book.pageCount) 页"
+        }
+        return "共 \(book.pageCount) 页"
     }
 }
 
-struct RecentCard: View {
+struct ContinueCard: View {
     let book: Book
+    private let width: CGFloat = 112
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 8) {
             CoverView(book: book)
-                .frame(width: 92)
-            Text(book.title)
-                .font(.caption)
-                .lineLimit(1)
-                .frame(width: 92, alignment: .leading)
-            Text("已读 \(book.percentText)")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+                .frame(width: width)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(book.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                ProgressView(value: book.progress)
+                    .accessibilityHidden(true)
+
+                Text("已读 \(book.percentText)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: width, alignment: .leading)
         }
-        .frame(width: 92)
+        .frame(width: width)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("继续阅读")
     }
 }
 
@@ -267,6 +316,7 @@ struct CoverView: View {
             ZStack {
                 Rectangle()
                     .fill(Color(.tertiarySystemFill))
+
                 if let image = uiImage {
                     Image(uiImage: image)
                         .resizable()
@@ -274,16 +324,20 @@ struct CoverView: View {
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
                 } else {
-                    Image(systemName: "book.closed")
+                    Image(systemName: "book.closed.fill")
                         .font(.title2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tertiary)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .aspectRatio(2.0 / 3.0, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .shadow(color: .black.opacity(0.12), radius: 3, x: 0, y: 1)
+        .clipShape(RoundedRectangle(cornerRadius: KiokMetrics.cardCornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: KiokMetrics.cardCornerRadius, style: .continuous)
+                .strokeBorder(Color(.separator).opacity(0.35), lineWidth: 0.5)
+        }
+        .accessibilityHidden(true)
         .task(id: book.coverRelativePath) {
             guard let rel = book.coverRelativePath else {
                 uiImage = nil
@@ -293,7 +347,9 @@ struct CoverView: View {
             let image = await Task.detached(priority: .utility) {
                 UIImage(contentsOfFile: path)
             }.value
-            uiImage = image
+            if !Task.isCancelled {
+                uiImage = image
+            }
         }
     }
 }
