@@ -307,7 +307,7 @@ enum KeiyoushiIndexParser {
         var output = Data()
         var failed = false
         data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-            guard let srcBase = raw.bindMemory(to: UInt8.self).baseAddress else {
+            guard let srcBase = raw.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
                 failed = true
                 return
             }

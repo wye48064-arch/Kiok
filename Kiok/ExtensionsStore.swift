@@ -238,18 +238,20 @@ final class ExtensionsStore: ObservableObject {
             return SearchOutcome(results: [], failures: failures)
         }
 
-        let collected = await withTaskGroup(of: (Int, [MangaSearchResult], String?).self) { group -> [(Int, [MangaSearchResult], String?)] in
+        let collected = await withTaskGroup(of: SiteSearchOutcome.self) { group -> [SiteSearchOutcome] in
             for (index, target) in targets.enumerated() {
+                let site = target.site
+                let rule = target.rule
                 group.addTask {
                     do {
-                        let items = try await RuleEngine.search(query: trimmed, site: target.site, rule: target.rule)
-                        return (index, items, nil)
+                        let items = try await RuleEngine.search(query: trimmed, site: site, rule: rule)
+                        return SiteSearchOutcome(index: index, items: items, error: nil)
                     } catch {
-                        return (index, [], error.localizedDescription)
+                        return SiteSearchOutcome(index: index, items: [], error: error.localizedDescription)
                     }
                 }
             }
-            var output: [(Int, [MangaSearchResult], String?)] = []
+            var output: [SiteSearchOutcome] = []
             for await item in group {
                 output.append(item)
             }
@@ -257,11 +259,11 @@ final class ExtensionsStore: ObservableObject {
         }
 
         var results: [MangaSearchResult] = []
-        for item in collected.sorted(by: { $0.0 < $1.0 }) {
-            if let error = item.2 {
-                failures.append("\(targets[item.0].site.name)：\(error)")
+        for item in collected.sorted(by: { $0.index < $1.index }) {
+            if let error = item.error {
+                failures.append("\(targets[item.index].site.name)：\(error)")
             }
-            results.append(contentsOf: item.1)
+            results.append(contentsOf: item.items)
         }
         return SearchOutcome(results: results, failures: failures)
     }
@@ -308,6 +310,14 @@ final class ExtensionsStore: ObservableObject {
         progress[result.id] = item
         saveState()
     }
+}
+
+// MARK: - 聚合搜索的单个站点结果
+
+private struct SiteSearchOutcome: Sendable {
+    let index: Int
+    let items: [MangaSearchResult]
+    let error: String?
 }
 
 // MARK: - 仓库地址规范化

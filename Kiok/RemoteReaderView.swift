@@ -335,7 +335,7 @@ final class RemoteZoomPageController: UIViewController, UIScrollViewDelegate {
         let url = pages[pageIndex]
         let referer = self.referer
         spinner.startAnimating()
-        Task { @MainActor [weak self] in
+        Task { [weak self] in
             let image = await RemoteImageLoader.shared.image(for: url, referer: referer)
             guard let self = self else { return }
             self.spinner.stopAnimating()

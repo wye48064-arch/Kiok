@@ -451,7 +451,7 @@ private struct ChapterListSheet: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
-                    ForEach(Array(chapters.enumerated()), id: \.element.id) { index, chapter in
+                    ForEach(Array(chapters.enumerated()), id: \.offset) { index, chapter in
                         Button {
                             onSelect(index)
                         } label: {

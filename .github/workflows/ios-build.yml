@@ -1,4 +1,4 @@
-name: Build Unsigned IPA
+name: 构建未签名 IPA
 
 on:
   push:
@@ -11,25 +11,32 @@ concurrency:
 
 jobs:
   build:
-    # macOS 26 镜像自带 Xcode 26（iOS 26 SDK），用于编译 Liquid Glass API
+    # macOS 26 镜像自带 Xcode 26（iOS 26 SDK），用于编译 Liquid Glass API；
+    # 若改用旧版镜像，代码会自动降级为系统材质，仍可编译。
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: Show Xcode version
+      - name: 查看 Xcode 与 SDK 版本
         run: |
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
 
-      - name: Install XcodeGen
+      - name: 安装 XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode project
+      - name: 生成 Xcode 工程
         run: xcodegen generate
 
-      - name: Build unsigned archive
+      - name: 解析 SwiftPM 依赖
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Kiok.xcodeproj \
+            -scheme Kiok
+
+      - name: 编译未签名归档
         run: |
           set -o pipefail
           xcodebuild \
@@ -44,7 +51,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             archive
 
-      - name: Package unsigned IPA
+      - name: 打包为未签名 IPA
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/Payload"
@@ -53,7 +60,7 @@ jobs:
           zip -qry "Kiok-unsigned.ipa" Payload
           ls -la "Kiok-unsigned.ipa"
 
-      - name: Upload IPA artifact
+      - name: 上传 IPA 产物
         uses: actions/upload-artifact@v4
         with:
           name: Kiok-unsigned-ipa

@@ -52,7 +52,7 @@ struct MangaDetailView: View {
                 }
             } else if let detail = detail {
                 Section {
-                    ForEach(Array(detail.chapters.enumerated()), id: \.element.id) { index, chapter in
+                    ForEach(Array(detail.chapters.enumerated()), id: \.offset) { index, chapter in
                         Button {
                             readerContext = OnlineReaderContext(detail: detail, startIndex: index)
                         } label: {

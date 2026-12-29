@@ -43,7 +43,13 @@ struct SourceHTTP {
 
     static func fetchJSON(_ url: URL) async throws -> [String: Any] {
         let data = try await fetchData(url, referer: nil, accept: "application/json")
-        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        let raw: Any
+        do {
+            raw = try JSONSerialization.jsonObject(with: data)
+        } catch {
+            throw SourceError.parse("接口返回的数据不是有效的 JSON")
+        }
+        guard let object = raw as? [String: Any] else {
             throw SourceError.parse("接口返回的数据不是有效的 JSON")
         }
         return object
