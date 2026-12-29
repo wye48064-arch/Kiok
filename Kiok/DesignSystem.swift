@@ -28,16 +28,21 @@ extension View {
     /// 仅用于导航 / 控制层（悬浮按钮、工具条、阅读器浮层），不用于内容层卡片。
     @ViewBuilder
     func kiokGlass<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             modifier(KiokNativeGlass(shape: shape, tint: tint, interactive: interactive))
         } else {
             background(.ultraThinMaterial, in: shape)
         }
+        #else
+        background(.ultraThinMaterial, in: shape)
+        #endif
     }
 
     /// 系统玻璃按钮（iOS 26+ 为 `.glass` / `.glassProminent`，旧系统降级为 `.bordered` / `.borderedProminent`）
     @ViewBuilder
     func kiokSystemGlassButton(prominent: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             if prominent {
                 buttonStyle(.glassProminent)
@@ -49,9 +54,17 @@ extension View {
         } else {
             buttonStyle(.bordered)
         }
+        #else
+        if prominent {
+            buttonStyle(.borderedProminent)
+        } else {
+            buttonStyle(.bordered)
+        }
+        #endif
     }
 }
 
+#if compiler(>=6.2)
 @available(iOS 26.0, *)
 private struct KiokNativeGlass<S: Shape>: ViewModifier {
     let shape: S
@@ -69,3 +82,4 @@ private struct KiokNativeGlass<S: Shape>: ViewModifier {
         return content.glassEffect(glass, in: shape)
     }
 }
+#endif

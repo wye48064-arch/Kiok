@@ -8,11 +8,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "ubuntu ok"
-  mac15:
-    runs-on: macos-15
+  mac15intel:
+    runs-on: macos-15-intel
     steps:
       - run: xcodebuild -version
-  mac26:
-    runs-on: macos-26
+  mac26intel:
+    runs-on: macos-26-intel
+    steps:
+      - run: xcodebuild -version
+  maclatest:
+    runs-on: macos-latest
     steps:
       - run: xcodebuild -version

@@ -28,10 +28,14 @@ struct RootView: View {
 
 private struct KiokTabBarModifier: ViewModifier {
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             content.tabBarMinimizeBehavior(.onScrollDown)
         } else {
             content
         }
+        #else
+        content
+        #endif
     }
 }
